@@ -1,13 +1,24 @@
 [project]
 name = "frauddetectionsystem"
 version = "0.1.0"
-description = "Add your description here"
+description = ""
 readme = "README.md"
 authors = [
-    { name = "Lorik-Student", email = "271000291+Lorik-Student@users.noreply.github.com" }
+    { name = "Lorik-Student", email = "lk73410@ubt-uni.net" },
+    { name = "Ylljonkr", email = ""},
+    { name = "Sahit", email = ""}
 ]
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "aiokafka>=0.15.0",
+    "fastapi>=0.163.1",
+    "pwdlib[argon2]>=0.4.2",
+    "pydantic>=2.14.3",
+    "pyjwt>=2.15.1",
+    "python-multipart>=0.0.34",
+    "sqlalchemy>=2.1.9",
+    "uvicorn>=0.54.0",
+]
 
 [project.scripts]
 frauddetectionsystem = "frauddetectionsystem:main"
@@ -15,3 +26,11 @@ frauddetectionsystem = "frauddetectionsystem:main"
 [build-system]
 requires = ["uv_build>=0.13.8,<0.14.0"]
 build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-root = "backend"
+
+[dependency-groups]
+dev = [
+    "ruff>=0.17.6",
+]
