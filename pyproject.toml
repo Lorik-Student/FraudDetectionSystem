@@ -11,12 +11,14 @@ authors = [
 requires-python = ">=3.13"
 dependencies = [
     "aiokafka>=0.15.0",
+    "asyncpg>=0.32.0",
     "fastapi>=0.163.1",
     "pwdlib[argon2]>=0.4.2",
-    "pydantic>=2.14.3",
+    "pydantic[email]>=2.14.3",
     "pyjwt>=2.15.1",
     "python-multipart>=0.0.34",
-    "sqlalchemy>=2.1.9",
+    "scikit-learn>=1.10.0,<1.11.0",
+    "sqlalchemy[asyncio]>=2.1.9",
     "uvicorn>=0.54.0",
 ]
 
@@ -32,5 +34,6 @@ module-root = "backend"
 
 [dependency-groups]
 dev = [
+    "pytest>=9.2.0",
     "ruff>=0.17.6",
 ]
