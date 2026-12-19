@@ -1,4 +1,0 @@
-from pydantic import BaseModel, EmailStr, Field
-
-class UserProfile(BaseModel):
-    
