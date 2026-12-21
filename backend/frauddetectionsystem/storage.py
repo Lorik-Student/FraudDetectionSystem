@@ -19,11 +19,14 @@ REJECT_TOPIC = "transactions.rejected"
 INSERT_TRANSACTION = text(
     """
     INSERT INTO transactions (
-        event_id, submitted_by_user_id, account_id, amount, merchant, transaction_time,
-        relative_time_seconds, features, actual_is_fraud, is_fraud
+        event_id, submitted_by_user_id, account_id, card_id, amount, merchant,
+        merchant_category, country_code, transaction_time, relative_time_seconds,
+        features, actual_is_fraud, is_fraud, fraud_score, decision, decision_reason
     ) VALUES (
-        :event_id, :submitted_by_user_id, :account_id, :amount, :merchant, :transaction_time,
-        :relative_time_seconds, CAST(:features AS JSONB), :actual_is_fraud, :is_fraud
+        :event_id, :submitted_by_user_id, :account_id, :card_id, :amount, :merchant,
+        :merchant_category, :country_code, :transaction_time, :relative_time_seconds,
+        CAST(:features AS JSONB), :actual_is_fraud, :is_fraud,
+        :fraud_score, :decision, :decision_reason
     )
     ON CONFLICT (event_id) DO UPDATE
         SET is_fraud = EXCLUDED.is_fraud
@@ -50,8 +53,11 @@ async def store_transactions(session, events: list[TransactionEvent]) -> int:
                 "event_id": event.event_id,
                 "submitted_by_user_id": event.submitted_by_user_id,
                 "account_id": event.account_id,
+                "card_id": event.card_id,
                 "amount": event.amount,
                 "merchant": event.merchant,
+                "merchant_category": event.merchant_category,
+                "country_code": event.country_code,
                 "transaction_time": event.timestamp,
                 "relative_time_seconds": event.relative_time_seconds,
                 "features": (
@@ -61,6 +67,9 @@ async def store_transactions(session, events: list[TransactionEvent]) -> int:
                 ),
                 "actual_is_fraud": event.actual_is_fraud,
                 "is_fraud": event.is_fraud,
+                "fraud_score": event.fraud_score,
+                "decision": event.decision,
+                "decision_reason": event.decision_reason,
             }
             for event in events
         ],

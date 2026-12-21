@@ -7,7 +7,9 @@ from datetime import UTC, datetime
 
 from aiokafka import AIOKafkaConsumer, AIOKafkaProducer
 from pydantic import ValidationError
+from sqlalchemy import text
 
+from .database import get_sessionmaker
 from .fraud_model import FraudDetector
 from .schemas.transactions_schema import TransactionEvent
 
@@ -17,7 +19,10 @@ REJECT_TOPIC = "transactions.rejected"
 
 
 def validate_record(
-    raw: bytes, detector: FraudDetector | None = None
+    raw: bytes,
+    detector: FraudDetector | None = None,
+    blocked_cards: dict[str, str] | None = None,
+    thresholds: tuple[float, float] | None = None,
 ) -> tuple[str, bytes]:
     """Return the destination topic and serialized output for a Kafka value."""
     try:
@@ -40,20 +45,85 @@ def validate_record(
         return REJECT_TOPIC, json.dumps(rejected).encode("utf-8")
 
     accepted = transaction.model_dump(mode="json")
+    block_reason = (blocked_cards or {}).get(transaction.card_id or "")
+    if block_reason:
+        accepted.update(
+            is_fraud=True,
+            decision="block",
+            decision_reason=(
+                "card reported stolen"
+                if block_reason == "stolen"
+                else f"card reported {block_reason}"
+            ),
+        )
+        return VALID_TOPIC, json.dumps(accepted).encode("utf-8")
+    if detector is None:
+        score = None
+    elif hasattr(detector, "score"):
+        score = detector.score(transaction.amount, transaction.features)
+    else:
+        prediction = detector.predict(transaction.amount, transaction.features)
+        score = None if prediction is None else float(prediction)
+    accepted["fraud_score"] = score
     accepted["is_fraud"] = (
-        detector.predict(transaction.amount, transaction.features)
-        if detector is not None
+        bool(score >= getattr(detector, "threshold", 0.5))
+        if score is not None and detector
         else None
     )
+    if score is None:
+        accepted["decision"] = None
+        accepted["decision_reason"] = None
+    else:
+        review_threshold, block_threshold = thresholds or (
+            getattr(detector, "threshold", 0.5),
+            1.0,
+        )
+        if score >= block_threshold:
+            accepted["decision"] = "block"
+            accepted["decision_reason"] = "model score exceeded block threshold"
+        elif score >= review_threshold:
+            accepted["decision"] = "review"
+            accepted["decision_reason"] = "model score exceeded review threshold"
+        else:
+            accepted["decision"] = "approve"
+            accepted["decision_reason"] = None
     return VALID_TOPIC, json.dumps(accepted).encode("utf-8")
+
+
+async def processing_rules(card_ids: set[str]) -> tuple[dict[str, str], tuple[float, float]]:
+    async with get_sessionmaker()() as session:
+        blocked_cards = {}
+        if card_ids:
+            result = await session.execute(
+                text(
+                    """SELECT card_id, report_reason FROM card_blocklist
+                       WHERE card_id = ANY(CAST(:card_ids AS TEXT[])) AND resolved_at IS NULL"""
+                ),
+                {"card_ids": list(card_ids)},
+            )
+            blocked_cards = {row["card_id"]: row["report_reason"] for row in result.mappings()}
+        result = await session.execute(
+            text("SELECT review_threshold, block_threshold FROM risk_thresholds WHERE id = 1")
+        )
+        row = result.mappings().one()
+        return blocked_cards, (row["review_threshold"], row["block_threshold"])
 
 
 async def route_batch(consumer, producer, batch, detector: FraudDetector) -> None:
     if not batch:
         return
+    card_ids = set()
+    for message in batch:
+        try:
+            value = json.loads(message.value)
+            if isinstance(value, dict) and isinstance(value.get("card_id"), str):
+                card_ids.add(value["card_id"])
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            continue
+    blocked_cards, thresholds = await processing_rules(card_ids)
     deliveries = []
     for message in batch:
-        topic, value = validate_record(message.value, detector)
+        topic, value = validate_record(message.value, detector, blocked_cards, thresholds)
         deliveries.append(
             await producer.send(topic, key=message.key, value=value)
         )

@@ -25,8 +25,11 @@ class FraudDetector:
         return cls(joblib.load(model_path))
 
     def predict(self, amount: float, features: dict[str, float] | None) -> bool | None:
+        score = self.score(amount, features)
+        return None if score is None else bool(score >= self.threshold)
+
+    def score(self, amount: float, features: dict[str, float] | None) -> float | None:
         if features is None:
             return None
         row = [[amount, *(features[name] for name in FEATURE_COLUMNS)]]
-        probability = self.pipeline.predict_proba(row)[0][1]
-        return bool(probability >= self.threshold)
+        return float(self.pipeline.predict_proba(row)[0][1])
