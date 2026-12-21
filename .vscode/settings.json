@@ -1,7 +1,27 @@
 {
     "python-envs.defaultEnvManager": "ms-python.python:venv",
     "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
-    "python-envs.defaultPackageManager": "ms-python.python:pip",
+    "python-envs.defaultPackageManager": "ms-python.python:uv",
+    "python-envs.alwaysUseUv": true,
     "python.terminal.activateEnvInCurrentTerminal": true,
-    "python.terminal.activateEnvironment": true
+    "python.terminal.activateEnvironment": true,
+    "files.exclude": {
+        ".venv": true,
+        "**/*cache*": true,
+        "**/.cache": true,
+        "**/cache": true,
+        ".claude": true,
+        ".github/instructions": true,
+        "CLAUDE.md": true,
+        ".github": true
+    },
+    "search.exclude": {
+        "**/.venv": true,
+        "**/*cache*": true,
+        "**/.cache": true,
+        "**/cache": true,
+        "**/.agents": true,
+        "**/.claude": true,
+        "**/.github/instructions": true
+    }
 }
