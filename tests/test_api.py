@@ -6,7 +6,8 @@ from fastapi import Request
 from fastapi.exceptions import RequestValidationError
 from frauddetectionsystem import api
 from frauddetectionsystem.routers.transactions_router import submit_transaction
-from frauddetectionsystem.schemas.transactions_schema import Transaction
+from frauddetectionsystem.schemas.transactions_schema import RiskThresholds, Transaction
+from frauddetectionsystem.services.model_performance import load_model_performance
 from pydantic import ValidationError
 
 
@@ -19,6 +20,15 @@ class FakeProducer:
 
 
 class TransactionApiTests(unittest.IsolatedAsyncioTestCase):
+    def test_model_performance_report_exposes_real_held_out_metrics(self) -> None:
+        report = load_model_performance()
+
+        self.assertEqual(report["source"], "OpenML 1597 (ULB / Worldline)")
+        self.assertEqual(report["split"]["test_rows"], 56962)
+        self.assertEqual(
+            len(report["metrics"]["confusion_matrix_tn_fp_fn_tp"]), 4
+        )
+
     def test_transaction_rejects_nonpositive_and_nonfinite_amounts(self) -> None:
         request = {"account_id": "acct-1", "merchant": "shop"}
         for amount in (0, -1, float("nan"), float("inf"), float("-inf")):
@@ -30,6 +40,10 @@ class TransactionApiTests(unittest.IsolatedAsyncioTestCase):
         for field in ("account_id", "merchant"):
             with self.subTest(field=field), self.assertRaises(ValidationError):
                 Transaction.model_validate({**request, field: "  "})
+
+    def test_risk_thresholds_require_review_before_block(self) -> None:
+        with self.assertRaises(ValidationError):
+            RiskThresholds(review_threshold=0.9, block_threshold=0.5)
 
     async def test_valid_transaction_is_published(self) -> None:
         producer = FakeProducer()

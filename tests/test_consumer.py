@@ -64,6 +64,56 @@ class ValidateRecordTests(unittest.TestCase):
         self.assertEqual(detector.amount, 12.5)
         self.assertEqual(len(detector.features), 28)
 
+    def test_reported_card_is_blocked_before_scoring(self) -> None:
+        class FakeDetector:
+            called = False
+
+            def score(self, amount, features):
+                self.called = True
+                return 0.1
+
+        detector = FakeDetector()
+        card_id = "card_" + "a" * 64
+        event = {
+            "event_id": "2edee211-8f19-4e16-bc7b-30a8ca6107c9",
+            "card_id": card_id,
+            "amount": 12.5,
+            "relative_time_seconds": 20,
+            "features": {name: 0.1 for name in FEATURE_COLUMNS},
+        }
+
+        topic, value = validate_record(
+            json.dumps(event).encode(), detector, {card_id: "stolen"}
+        )
+
+        result = json.loads(value)
+        self.assertEqual(topic, VALID_TOPIC)
+        self.assertEqual(result["decision"], "block")
+        self.assertEqual(result["decision_reason"], "card reported stolen")
+        self.assertFalse(detector.called)
+
+    def test_configured_thresholds_drive_operational_decision(self) -> None:
+        class FakeDetector:
+            threshold = 0.9
+
+            def score(self, amount, features):
+                return 0.8
+
+        event = {
+            "event_id": "2edee211-8f19-4e16-bc7b-30a8ca6107c9",
+            "amount": 12.5,
+            "relative_time_seconds": 20,
+            "features": {name: 0.1 for name in FEATURE_COLUMNS},
+        }
+        topic, value = validate_record(
+            json.dumps(event).encode(), FakeDetector(), thresholds=(0.5, 0.95)
+        )
+
+        result = json.loads(value)
+        self.assertEqual(topic, VALID_TOPIC)
+        self.assertFalse(result["is_fraud"])
+        self.assertEqual(result["decision"], "review")
+
     def test_incomplete_feature_vector_is_rejected(self) -> None:
         event = {
             "event_id": "2edee211-8f19-4e16-bc7b-30a8ca6107c9",
