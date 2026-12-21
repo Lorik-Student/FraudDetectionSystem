@@ -13,6 +13,7 @@ class UserPublic(BaseModel):
     uuid: UUID
     username: str
     email: EmailStr
+    role: str = "analyst"
 
 
 class UserUpdate(BaseModel):

@@ -3,7 +3,7 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-USER_COLUMNS = "uuid, username, email, password_hash"
+USER_COLUMNS = "uuid, username, email, password_hash, role"
 
 
 async def find_user_by_username(session: AsyncSession, username: str):
