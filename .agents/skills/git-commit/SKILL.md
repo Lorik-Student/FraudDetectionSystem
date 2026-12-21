@@ -31,8 +31,9 @@ reviewable unit of change.
    - Invoke `./scripts/commit_as.sh <lorik|ylljon|sahit> "<message>"` only for
      that next commit. The script sets canonical identities `Lorik-Student`,
      `ylljonkr`, and `Sahit` without changing `.git/config`.
-   - Lorik commits must remain GPG signed. Ylljon and Sahit commits remain
-     unsigned; never override the author signing rule.
+   - Sign a commit only when this machine has a usable signing key matching
+     the selected author. If no matching key is available, commit unsigned
+     and report that fallback; never force signing.
    - Never rewrite history to rebalance author counts, amend pushed commits,
      or create commits from an automatic Git hook.
    - Do not add `Co-authored-by` trailers.

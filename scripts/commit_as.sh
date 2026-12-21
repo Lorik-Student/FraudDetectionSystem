@@ -44,15 +44,34 @@ if git diff --cached --quiet; then
 fi
 
 while IFS= read -r path; do
-  if [[ "$path" =~ (^|/)(\.env|data/raw/.+)$ ]]; then
-    echo "Error: forbidden file staged ($path)." >&2
+  if [[ "$path" =~ (^|/)(\.env|data/raw/.+)($|/) ]] || [[ "$path" == *.local.* ]]; then
+    echo "Error: forbidden file staged ($path)" >&2
     exit 1
   fi
 done < <(git diff --cached --name-only)
 
-# Lorik commits are signed. Other authors remain unsigned.
-if [[ "$author" == "lorik" ]]; then
+# Sign only when this machine has a signing key matching the selected author.
+format="$(git config --get gpg.format || true)"
+signing_key="$(git config --get user.signingkey || true)"
+can_sign=false
+
+if [[ "$format" == "ssh" ]]; then
+  if [[ -n "$signing_key" && -f "${signing_key/#\~/$HOME}" ]]; then
+    can_sign=true
+  fi
+elif [[ -n "$signing_key" ]]; then
+  if gpg --list-secret-keys --with-colons "$signing_key" 2>/dev/null | grep -q '^sec:'; then
+    can_sign=true
+  fi
+else
+  if gpg --list-secret-keys --with-colons "$email" 2>/dev/null | grep -q '^sec:'; then
+    can_sign=true
+  fi
+fi
+
+if [[ "$can_sign" == true ]]; then
   git -c commit.gpgsign=true -c "user.name=$name" -c "user.email=$email" commit -m "$message"
 else
+  echo "No signing key found for $name <$email>; committing unsigned."
   git -c commit.gpgsign=false -c "user.name=$name" -c "user.email=$email" commit -m "$message"
 fi
