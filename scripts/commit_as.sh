@@ -43,12 +43,17 @@ if git diff --cached --quiet; then
   exit 1
 fi
 
-while IFS= read -r path; do
-  if [[ "$path" =~ (^|/)(\.env|data/raw/.+)($|/) ]] || [[ "$path" == *.local.* ]]; then
+while IFS=$'\t' read -r status path extra; do
+  if [[ "$status" == D* || "$status" == R* ]]; then
+    continue
+  fi
+  if [[ "$path" =~ (^|/)(\.env|data/raw/.+)($|/) ]] || \
+     [[ "$path" =~ (^|/)(\.21st|\.agents|docs/ai|\.claude|\.github|\.cursor)(/|$) ]] || \
+     [[ "$path" == AGENTS.md || "$path" == CLAUDE.md || "$path" == *.local.* ]]; then
     echo "Error: forbidden file staged ($path)" >&2
     exit 1
   fi
-done < <(git diff --cached --name-only)
+done < <(git diff --cached --name-status --)
 
 # Sign only when this machine has a signing key matching the selected author.
 format="$(git config --get gpg.format || true)"

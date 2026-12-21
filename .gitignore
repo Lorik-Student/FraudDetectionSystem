@@ -9,9 +9,11 @@ frontend/dist/
 
 *.local.json
 .mcp.local.json
-.agents
-.claude
-.github
-.cursor
+.21st/
+.agents/
+.claude/
+.github/
+.cursor/
 AGENTS.md
 CLAUDE.md
+docs/ai/
