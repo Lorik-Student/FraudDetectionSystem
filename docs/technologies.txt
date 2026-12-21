@@ -1,0 +1,11 @@
+API: FastAPI
+Dashboard: React + Vite
+Streaming: Apache Kafka + aiokafka
+Database: PostgreSQL + SQLAlchemy async / asyncpg
+Schema migrations: Flyway
+Python environment and lockfile: uv
+Containers: Docker Compose
+Authentication: JWT bearer + Argon2 password hashes
+Dataset: OpenML 1597, ULB / Worldline credit card fraud
+Fraud detection method: class-balanced scikit-learn Logistic Regression
+Spark: deferred until the group chooses a processing approach

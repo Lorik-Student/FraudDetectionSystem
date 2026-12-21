@@ -1,0 +1,21 @@
+FraudDetectionSystem/
+├── backend/frauddetectionsystem/
+│   ├── api.py                 # FastAPI app and Kafka producer lifecycle
+│   ├── consumer.py            # Kafka validation and rejection routing
+│   ├── dataset_download.py    # OpenML ARFF to CSV preparation
+│   ├── dataset_producer.py    # CSV rows to Kafka
+│   ├── storage.py             # validated events to PostgreSQL
+│   ├── routers/               # authentication and transaction endpoints
+│   ├── services/              # auth and transaction operations
+│   ├── repositories/          # parameterized SQL
+│   └── schemas/               # Pydantic API and Kafka data contracts
+├── db/migrations/             # sole source of truth for PostgreSQL schema
+├── data/DATASET.md            # source, format, prep, limitations
+├── docs/                      # requirements, design, testing, measurements
+├── frontend/                  # React dashboard and Vite proxy
+├── scripts/                   # repeatable measurement helpers
+├── tests/                     # pytest unit and focused behavior tests
+├── docker-compose.yml         # Kafka, PostgreSQL, Flyway, API, dashboard
+├── DockerFile                 # Python services image
+├── pyproject.toml             # Python dependencies and tooling
+└── uv.lock                    # locked Python dependency versions

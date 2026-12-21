@@ -1,0 +1,84 @@
+{
+  "source": "OpenML 1597 (ULB / Worldline)",
+  "source_sha256": "0c3a413f519e27024258ac0782241d932fa81a42d9996a236e53d647fc0c49a9",
+  "scikit_learn_version": "1.10.0",
+  "model": "StandardScaler + LogisticRegression(class_weight=balanced)",
+  "features": [
+    "Amount",
+    "V1",
+    "V2",
+    "V3",
+    "V4",
+    "V5",
+    "V6",
+    "V7",
+    "V8",
+    "V9",
+    "V10",
+    "V11",
+    "V12",
+    "V13",
+    "V14",
+    "V15",
+    "V16",
+    "V17",
+    "V18",
+    "V19",
+    "V20",
+    "V21",
+    "V22",
+    "V23",
+    "V24",
+    "V25",
+    "V26",
+    "V27",
+    "V28"
+  ],
+  "source_rows": 284807,
+  "valid_rows": 284807,
+  "rejected_rows": 0,
+  "class_counts": {
+    "0": 284315,
+    "1": 492
+  },
+  "split": {
+    "method": "stratified 70/10/20 train/validation/test split",
+    "test_size": 0.2,
+    "random_state": 42,
+    "validation_random_state": 43,
+    "train_rows": 199364,
+    "validation_rows": 28481,
+    "test_rows": 56962,
+    "test_fraud_rows": 98
+  },
+  "threshold_selection": {
+    "method": "maximize fraud-class F1 on validation set",
+    "threshold": 0.9999447707576621,
+    "validation_rows": 28481,
+    "validation_fraud_rows": 49,
+    "validation_f1": 0.7916666666661667
+  },
+  "test_metrics_at_default_threshold_0_5": {
+    "fraud_precision": 0.0594059405940594,
+    "fraud_recall": 0.9183673469387755,
+    "confusion_matrix_tn_fp_fn_tp": [
+      55439,
+      1425,
+      8,
+      90
+    ]
+  },
+  "metrics": {
+    "fraud_precision": 0.7592592592592593,
+    "fraud_recall": 0.8367346938775511,
+    "fraud_f1": 0.7961165048543689,
+    "average_precision": 0.7188406590437546,
+    "roc_auc": 0.9716833325198396,
+    "confusion_matrix_tn_fp_fn_tp": [
+      56838,
+      26,
+      16,
+      82
+    ]
+  }
+}
